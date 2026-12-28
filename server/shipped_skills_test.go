@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,5 +85,149 @@ func TestDelegationSectionsOfSkills(t *testing.T) {
 		if !strings.Contains(string(raw), marker) {
 			t.Errorf("skill %s: missing %q", dir, marker)
 		}
+	}
+}
+
+// The bundled CVE PoC pack's SKILL.md points at scripts and references in its
+// own directory; a file left out of skills/ silently breaks the playbook.
+func TestCVEPayloadsSkillShipsScripts(t *testing.T) {
+	for _, f := range []string{
+		"SKILL.md",
+		"scripts/cve_2026_105519.py",
+		"scripts/cve_2026_105519_alt.py",
+		"scripts/cve_2026_142748_nemesiis.py",
+		"scripts/winsxs.txt",
+		"scripts/cve_2025_3248_langflow.py",
+		"scripts/cve_2024_4577_php_cgi.py",
+		"scripts/cve_2023_22527_confluence.py",
+		"scripts/cve_2024_23897_jenkins.py",
+		"scripts/cve_payloads.py",
+		"catalog/nuclei-http-templates.json",
+		"catalog/README.md",
+		"catalog/NUCLEI_TEMPLATES_LICENSE.txt",
+		"references/cve-2026-105519.md",
+		"references/cve-2026-142748.md",
+		"references/cve-2025-3248.md",
+		"references/cve-2024-4577.md",
+		"references/cve-2023-22527.md",
+		"references/cve-2024-23897.md",
+		"references/nuclei-catalog.md",
+		"tools/convert_nuclei_templates.py",
+	} {
+		fi, err := os.Stat(filepath.Join("..", "skills", "cve-payloads", filepath.FromSlash(f)))
+		if err != nil {
+			t.Errorf("skills/cve-payloads/%s missing: %v", f, err)
+			continue
+		}
+		if fi.IsDir() {
+			t.Errorf("skills/cve-payloads/%s is a directory, want a file", f)
+		}
+	}
+}
+
+// The bundled nuclei-derived catalog must stay internally consistent: every entry
+// has a unique id, the meta counters match the arrays, and a substantial runnable
+// subset is present (the runner executes supported:true entries).
+func TestCVEPayloadsCatalogConsistent(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "skills", "cve-payloads", "catalog", "nuclei-http-templates.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cat struct {
+		Meta struct {
+			Version     string `json:"version"`
+			Commit      string `json:"commit"`
+			License     string `json:"license"`
+			Supported   int    `json:"supported"`
+			Unsupported int    `json:"unsupported"`
+			Total       int    `json:"total_templates"`
+			UniqueIDs   int    `json:"unique_ids"`
+		} `json:"meta"`
+		Templates []struct {
+			ID        string `json:"id"`
+			Supported bool   `json:"supported"`
+			Reason    string `json:"unsupported_reason"`
+			Requests  []any  `json:"requests"`
+		} `json:"templates"`
+	}
+	if err := json.Unmarshal(raw, &cat); err != nil {
+		t.Fatalf("catalog JSON does not parse: %v", err)
+	}
+	if cat.Meta.License != "MIT" || cat.Meta.Version == "" || cat.Meta.Commit == "" {
+		t.Fatalf("catalog meta missing provenance: %+v", cat.Meta)
+	}
+	if len(cat.Templates) != cat.Meta.UniqueIDs || cat.Meta.Total <= 0 {
+		t.Fatalf("catalog entries %d != meta.unique_ids %d", len(cat.Templates), cat.Meta.UniqueIDs)
+	}
+	seen := make(map[string]bool, len(cat.Templates))
+	supported, unsupported := 0, 0
+	for _, tpl := range cat.Templates {
+		if tpl.ID == "" {
+			t.Fatalf("empty catalog id")
+		}
+		if seen[tpl.ID] {
+			t.Fatalf("duplicate catalog id %s", tpl.ID)
+		}
+		seen[tpl.ID] = true
+		if tpl.Supported {
+			supported++
+			if len(tpl.Requests) == 0 {
+				t.Errorf("supported template %s has no requests", tpl.ID)
+			}
+		} else {
+			unsupported++
+			if tpl.Reason == "" {
+				t.Errorf("unsupported template %s has no reason", tpl.ID)
+			}
+		}
+	}
+	if supported != cat.Meta.Supported || unsupported != cat.Meta.Unsupported {
+		t.Fatalf("catalog counts: supported=%d unsupported=%d, meta=%d/%d",
+			supported, unsupported, cat.Meta.Supported, cat.Meta.Unsupported)
+	}
+	if supported < 1500 {
+		t.Fatalf("supported template count %d unexpectedly low", supported)
+	}
+}
+
+// The offline CVE knowledge base must ship the compressed record file and a meta
+// matching the 220k+ record scale the skill promises.
+func TestCVEKBSkillShipsData(t *testing.T) {
+	base := filepath.Join("..", "skills", "cve-kb")
+	for _, f := range []string{
+		"SKILL.md",
+		"scripts/cve_kb.py",
+		"data/cve-kb.jsonl.gz",
+		"data/cve-kb-meta.json",
+		"data/README.md",
+		"tools/build_cve_kb.py",
+		"references/cve-kb.md",
+	} {
+		fi, err := os.Stat(filepath.Join(base, filepath.FromSlash(f)))
+		if err != nil {
+			t.Errorf("skills/cve-kb/%s missing: %v", f, err)
+			continue
+		}
+		if fi.IsDir() {
+			t.Errorf("skills/cve-kb/%s is a directory, want a file", f)
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(base, "data", "cve-kb-meta.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var meta struct {
+		Source string `json:"source"`
+		Total  int    `json:"total"`
+		KeV    int    `json:"kev"`
+	}
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		t.Fatalf("cve-kb-meta.json: %v", err)
+	}
+	if meta.Total < 220000 {
+		t.Fatalf("cve-kb meta total = %d, want >= 220000", meta.Total)
+	}
+	if meta.KeV == 0 || meta.Source == "" {
+		t.Fatalf("cve-kb meta incomplete: %+v", meta)
 	}
 }

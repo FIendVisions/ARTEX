@@ -94,19 +94,53 @@ ARG DALFOX_SHA256_AMD64=c11cfd2f8261973f0a2a2a1eba5a147ce77712a29acfa6343f9847fb
 ARG DALFOX_SHA256_ARM64=fd56b0b7da2d06868cd73b504f41d21314629feffcd5bdc97718db1c9dd2fa70
 ARG SQLMAP_VERSION=1.9.9
 ARG SQLMAP_COMMIT=cceda39208b5aad478de2c3f731df4239d9881f6
+# Additional pinned recon/secret/SCA tools (digests from each release's assets).
+ARG NAABU_VERSION=v2.8.0
+ARG NAABU_SHA256_AMD64=6b93fd5d512fc571398cc1c3aae47afcd8573741a4cb9245ff6b30e88700b2e7
+ARG NAABU_SHA256_ARM64=855d3d383183ff9d8549f889cfb4c0530882942973d1dfa7a19d34c0345901dc
+ARG DNSX_VERSION=v1.3.1
+ARG DNSX_SHA256_AMD64=438b964653056dd51dcfe614b1a16f8bced3cc48a1d27bc07cc6fdf2ef2a9533
+ARG DNSX_SHA256_ARM64=dd657dd1ccee5e137eca2dbad0e97dbd067555f744adb97efcda774f1b2fbde1
+ARG TLSX_VERSION=v1.5.0
+ARG TLSX_SHA256_AMD64=9458e2066d311f9d96973a6a103922fe2529ee98f1061eff464917f6f22809d4
+ARG TLSX_SHA256_ARM64=04238d8df8f4e3ec4bd11608d2bcb9528287c0e8723bd57f5687818b9d71b9af
+ARG ASNMAP_VERSION=v1.2.0
+ARG ASNMAP_SHA256_AMD64=38c732ceb6832c00475111a7972e67ba8e5012b9ea4f776108fe38198289d667
+ARG ASNMAP_SHA256_ARM64=ef46f6d4c98e663bed8043211e0057b3ba98d281161395349dcb030acb69f501
+ARG CDNCHECK_VERSION=v1.4.0
+ARG CDNCHECK_SHA256_AMD64=88ea978937c2e8e8c658053c46800010a29a7747f4b6b9335355de62f41f4977
+ARG CDNCHECK_SHA256_ARM64=0160e28ddd88ae631485fbb4790fbbc081dda4db9df416528d93d5378814960d
+ARG GAU_VERSION=v2.2.4
+ARG GAU_SHA256_AMD64=10e2e248c37cafb0be3f6d2931125296b95cd4186066d596d47fa417237529a9
+ARG GAU_SHA256_ARM64=c194992df360d3a24e021c6dc5a5a0576cfd769be1d19cccb29adc1d3759637d
+# kerbrute has no arm64 release asset: installed on amd64 only.
+ARG KERBRUTE_VERSION=v1.0.3
+ARG KERBRUTE_SHA256_AMD64=710a9d2653c8bd3689e451778dab9daec0de4c4c75f900788ccf23ef254b122a
+ARG GITLEAKS_VERSION=v8.30.1
+ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+ARG TRIVY_VERSION=v0.77.0
+ARG TRIVY_SHA256_AMD64=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+ARG TRIVY_SHA256_ARM64=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git unzip \
     && rm -rf /var/lib/apt/lists/*
 RUN set -eux; \
     case "${TARGETARCH:-amd64}" in \
-      amd64) PD_ARCH=amd64; FFUF_ARCH=amd64; DALFOX_ARCH=x86_64; \
+      amd64) PD_ARCH=amd64; FFUF_ARCH=amd64; DALFOX_ARCH=x86_64; GL_ARCH=x64; TRIVY_ARCH=64bit; \
              NUCLEI_SUM="$NUCLEI_SHA256_AMD64"; HTTPX_SUM="$HTTPX_SHA256_AMD64"; \
              SUBFINDER_SUM="$SUBFINDER_SHA256_AMD64"; KATANA_SUM="$KATANA_SHA256_AMD64"; \
-             FFUF_SUM="$FFUF_SHA256_AMD64"; DALFOX_SUM="$DALFOX_SHA256_AMD64" ;; \
-      arm64) PD_ARCH=arm64; FFUF_ARCH=arm64; DALFOX_ARCH=aarch64; \
+             FFUF_SUM="$FFUF_SHA256_AMD64"; DALFOX_SUM="$DALFOX_SHA256_AMD64"; \
+             NAABU_SUM="$NAABU_SHA256_AMD64"; DNSX_SUM="$DNSX_SHA256_AMD64"; TLSX_SUM="$TLSX_SHA256_AMD64"; \
+             ASNMAP_SUM="$ASNMAP_SHA256_AMD64"; CDNCHECK_SUM="$CDNCHECK_SHA256_AMD64"; GAU_SUM="$GAU_SHA256_AMD64"; \
+             GITLEAKS_SUM="$GITLEAKS_SHA256_AMD64"; TRIVY_SUM="$TRIVY_SHA256_AMD64"; KERBRUTE_SUM="$KERBRUTE_SHA256_AMD64" ;; \
+      arm64) PD_ARCH=arm64; FFUF_ARCH=arm64; DALFOX_ARCH=aarch64; GL_ARCH=arm64; TRIVY_ARCH=ARM64; \
              NUCLEI_SUM="$NUCLEI_SHA256_ARM64"; HTTPX_SUM="$HTTPX_SHA256_ARM64"; \
              SUBFINDER_SUM="$SUBFINDER_SHA256_ARM64"; KATANA_SUM="$KATANA_SHA256_ARM64"; \
-             FFUF_SUM="$FFUF_SHA256_ARM64"; DALFOX_SUM="$DALFOX_SHA256_ARM64" ;; \
+             FFUF_SUM="$FFUF_SHA256_ARM64"; DALFOX_SUM="$DALFOX_SHA256_ARM64"; \
+             NAABU_SUM="$NAABU_SHA256_ARM64"; DNSX_SUM="$DNSX_SHA256_ARM64"; TLSX_SUM="$TLSX_SHA256_ARM64"; \
+             ASNMAP_SUM="$ASNMAP_SHA256_ARM64"; CDNCHECK_SUM="$CDNCHECK_SHA256_ARM64"; GAU_SUM="$GAU_SHA256_ARM64"; \
+             GITLEAKS_SUM="$GITLEAKS_SHA256_ARM64"; TRIVY_SUM="$TRIVY_SHA256_ARM64"; KERBRUTE_SUM="" ;; \
       *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     mkdir -p /out; \
@@ -120,6 +154,13 @@ RUN set -eux; \
       find /tmp/t/x -type f -name "$name" -exec install -m 0755 {} /out/ \; ; \
       [ -x "/out/$name" ] || { echo "$name not found in $asset" >&2; exit 1; }; \
       rm -rf /tmp/t; }; \
+    fetch_raw() { base="$1"; asset="$2"; want="$3"; name="$4"; \
+      rm -rf /tmp/t; mkdir -p /tmp/t; \
+      curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$base/$asset" -o "/tmp/t/$name"; \
+      if [ -z "$want" ]; then echo "no pinned digest for $asset" >&2; exit 1; fi; \
+      got="$(sha256sum "/tmp/t/$name" | cut -d' ' -f1)"; \
+      if [ "$want" != "$got" ]; then echo "checksum mismatch for $asset: want $want got $got" >&2; exit 1; fi; \
+      install -m 0755 "/tmp/t/$name" "/out/$name"; rm -rf /tmp/t; }; \
     gh="https://github.com"; \
     fetch "$gh/projectdiscovery/nuclei/releases/download/$NUCLEI_VERSION" \
       "nuclei_${NUCLEI_VERSION#v}_linux_${PD_ARCH}.zip" "$NUCLEI_SUM" nuclei; \
@@ -133,6 +174,24 @@ RUN set -eux; \
       "ffuf_${FFUF_VERSION#v}_linux_${FFUF_ARCH}.tar.gz" "$FFUF_SUM" ffuf; \
     fetch "$gh/hahwul/dalfox/releases/download/$DALFOX_VERSION" \
       "dalfox-${DALFOX_VERSION}-linux-${DALFOX_ARCH}-musl.tar.gz" "$DALFOX_SUM" dalfox; \
+    fetch "$gh/projectdiscovery/naabu/releases/download/$NAABU_VERSION" \
+      "naabu_${NAABU_VERSION#v}_linux_${PD_ARCH}.zip" "$NAABU_SUM" naabu; \
+    fetch "$gh/projectdiscovery/dnsx/releases/download/$DNSX_VERSION" \
+      "dnsx_${DNSX_VERSION#v}_linux_${PD_ARCH}.zip" "$DNSX_SUM" dnsx; \
+    fetch "$gh/projectdiscovery/tlsx/releases/download/$TLSX_VERSION" \
+      "tlsx_${TLSX_VERSION#v}_linux_${PD_ARCH}.zip" "$TLSX_SUM" tlsx; \
+    fetch "$gh/projectdiscovery/asnmap/releases/download/$ASNMAP_VERSION" \
+      "asnmap_${ASNMAP_VERSION#v}_linux_${PD_ARCH}.zip" "$ASNMAP_SUM" asnmap; \
+    fetch "$gh/projectdiscovery/cdncheck/releases/download/$CDNCHECK_VERSION" \
+      "cdncheck_${CDNCHECK_VERSION#v}_linux_${PD_ARCH}.zip" "$CDNCHECK_SUM" cdncheck; \
+    fetch "$gh/lc/gau/releases/download/$GAU_VERSION" \
+      "gau_${GAU_VERSION#v}_linux_${PD_ARCH}.tar.gz" "$GAU_SUM" gau; \
+    fetch "$gh/gitleaks/gitleaks/releases/download/$GITLEAKS_VERSION" \
+      "gitleaks_${GITLEAKS_VERSION#v}_linux_${GL_ARCH}.tar.gz" "$GITLEAKS_SUM" gitleaks; \
+    fetch "$gh/aquasecurity/trivy/releases/download/$TRIVY_VERSION" \
+      "trivy_${TRIVY_VERSION#v}_Linux-${TRIVY_ARCH}.tar.gz" "$TRIVY_SUM" trivy; \
+    if [ -n "$KERBRUTE_SUM" ]; then fetch_raw "$gh/ropnop/kerbrute/releases/download/$KERBRUTE_VERSION" \
+      "kerbrute_linux_amd64" "$KERBRUTE_SUM" kerbrute; fi; \
     git clone --quiet --depth 1 --branch "$SQLMAP_VERSION" https://github.com/sqlmapproject/sqlmap /opt/sqlmap; \
     commit="$(git -C /opt/sqlmap rev-parse HEAD)"; \
     if [ "$commit" != "$SQLMAP_COMMIT" ]; then echo "sqlmap commit mismatch: want $SQLMAP_COMMIT got $commit" >&2; exit 1; fi; \
@@ -231,6 +290,9 @@ RUN set -eux; \
     ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap; \
     nuclei -version >/dev/null; httpx -version; subfinder -version; katana -version; \
     ffuf -V >/dev/null; dalfox --version >/dev/null; sqlmap --version >/dev/null; \
+    for b in naabu dnsx tlsx asnmap cdncheck gau gitleaks trivy; do test -x "/usr/local/bin/$b"; done; \
+    trivy --version >/dev/null; gitleaks version >/dev/null; \
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then test -x /usr/local/bin/kerbrute; fi; \
     templates="$(nuclei -tl -silent -duc | wc -l)"; \
     echo "nuclei templates visible at build time: $templates"; \
     test "$templates" -gt 10000; \

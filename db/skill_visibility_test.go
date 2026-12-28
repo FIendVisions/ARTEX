@@ -439,3 +439,31 @@ func testSkillVisibilitySeedAndToggleOff(t *testing.T, skill string) {
 		t.Fatalf("seed resurrected %s for worker after toggle-off: %v", skill, names)
 	}
 }
+
+// The bundled CVE PoC pack backs exploitation intents with ready-made,
+// proxy-aware scripts; pentest and worker are the agents that execute them.
+func TestBuiltinSkillVisibilityIncludesCVEPayloads(t *testing.T) {
+	agents, ok := builtinSkillVisibility["cve-payloads"]
+	if !ok {
+		t.Fatalf("builtinSkillVisibility missing cve-payloads: %v", builtinSkillVisibility)
+	}
+	for _, want := range []string{"pentest", "worker"} {
+		if !slices.Contains(agents, want) {
+			t.Fatalf("builtinSkillVisibility[cve-payloads] = %v, want %q", agents, want)
+		}
+	}
+}
+
+// The offline CVE knowledge base (246k records) backs triage before testing;
+// pentest and worker are the agents that consume it.
+func TestBuiltinSkillVisibilityIncludesCVEKB(t *testing.T) {
+	agents, ok := builtinSkillVisibility["cve-kb"]
+	if !ok {
+		t.Fatalf("builtinSkillVisibility missing cve-kb: %v", builtinSkillVisibility)
+	}
+	for _, want := range []string{"pentest", "worker"} {
+		if !slices.Contains(agents, want) {
+			t.Fatalf("builtinSkillVisibility[cve-kb] = %v, want %q", agents, want)
+		}
+	}
+}
